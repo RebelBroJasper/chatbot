@@ -1,8 +1,8 @@
 # 💬 Chatbot template
 
-A simple Streamlit app that shows how to build a chatbot using OpenAI's GPT-3.5.
+A simple Streamlit app that shows how to build a chatbot using X.AI's Grok model via Blackbox AI (free tier).
 
-[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://chatbot-template.streamlit.app/)
+This chatbot uses the `blackboxai/x-ai/grok-code-fast-1:free` model.
 
 ### How to run it on your own machine
 
@@ -17,3 +17,7 @@ A simple Streamlit app that shows how to build a chatbot using OpenAI's GPT-3.5.
    ```
    $ streamlit run streamlit_app.py
    ```
+
+3. Enter your Blackbox AI API key when prompted
+
+   You can get a Blackbox AI API key from [https://www.blackbox.ai/](https://www.blackbox.ai/)

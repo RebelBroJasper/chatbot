@@ -1,24 +1,22 @@
 import streamlit as st
-from openai import OpenAI
+import requests
+import json
 
 # Show title and description.
 st.title("💬 Chatbot")
 st.write(
-    "This is a simple chatbot that uses OpenAI's GPT-3.5 model to generate responses. "
-    "To use this app, you need to provide an OpenAI API key, which you can get [here](https://platform.openai.com/account/api-keys). "
-    "You can also learn how to build this app step by step by [following our tutorial](https://docs.streamlit.io/develop/tutorials/llms/build-conversational-apps)."
+    "This is a simple chatbot that uses X.AI's Grok model via Blackbox AI (free tier). "
+    "To use this app, you need to provide a Blackbox AI API key, which you can get [here](https://www.blackbox.ai/). "
+    "This chatbot uses the blackboxai/x-ai/grok-code-fast-1:free model."
 )
 
-# Ask user for their OpenAI API key via `st.text_input`.
+# Ask user for their Blackbox AI API key via `st.text_input`.
 # Alternatively, you can store the API key in `./.streamlit/secrets.toml` and access it
 # via `st.secrets`, see https://docs.streamlit.io/develop/concepts/connections/secrets-management
-openai_api_key = st.text_input("OpenAI API Key", type="password")
-if not openai_api_key:
-    st.info("Please add your OpenAI API key to continue.", icon="🗝️")
+blackbox_api_key = st.text_input("Blackbox AI API Key", type="password")
+if not blackbox_api_key:
+    st.info("Please add your Blackbox AI API key to continue.", icon="🗝️")
 else:
-
-    # Create an OpenAI client.
-    client = OpenAI(api_key=openai_api_key)
 
     # Create a session state variable to store the chat messages. This ensures that the
     # messages persist across reruns.
@@ -39,18 +37,45 @@ else:
         with st.chat_message("user"):
             st.markdown(prompt)
 
-        # Generate a response using the OpenAI API.
-        stream = client.chat.completions.create(
-            model="gpt-3.5-turbo",
-            messages=[
-                {"role": m["role"], "content": m["content"]}
-                for m in st.session_state.messages
-            ],
-            stream=True,
-        )
-
-        # Stream the response to the chat using `st.write_stream`, then store it in 
-        # session state.
+        # Generate a response using the Blackbox AI API.
         with st.chat_message("assistant"):
-            response = st.write_stream(stream)
-        st.session_state.messages.append({"role": "assistant", "content": response})
+            message_placeholder = st.empty()
+            full_response = ""
+            
+            try:
+                # Prepare the API request
+                headers = {
+                    "Authorization": f"Bearer {blackbox_api_key}",
+                    "Content-Type": "application/json"
+                }
+                
+                payload = {
+                    "model": "blackboxai/x-ai/grok-code-fast-1:free",
+                    "messages": [
+                        {"role": m["role"], "content": m["content"]}
+                        for m in st.session_state.messages
+                    ],
+                    "stream": False
+                }
+                
+                # Make the API request
+                response = requests.post(
+                    "https://api.blackbox.ai/v1/chat/completions",
+                    headers=headers,
+                    json=payload,
+                    timeout=30
+                )
+                
+                if response.status_code == 200:
+                    result = response.json()
+                    full_response = result.get("choices", [{}])[0].get("message", {}).get("content", "No response generated.")
+                    message_placeholder.markdown(full_response)
+                else:
+                    full_response = f"Error: API returned status code {response.status_code}. {response.text}"
+                    message_placeholder.markdown(full_response)
+                    
+            except Exception as e:
+                full_response = f"Error: {str(e)}"
+                message_placeholder.markdown(full_response)
+        
+        st.session_state.messages.append({"role": "assistant", "content": full_response})
